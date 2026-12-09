@@ -4,22 +4,13 @@ using UnityEngine;
 
 namespace NOStructuralDamage.GearDamage;
 
-/*
-Let Vlo be the maximum operating speed (default: 500 km/h in-game for all aircraft)
-Assume units in km/h
-
-    At Vlo + 50, gears will temporarily jam until under Vlo + 50.
-    At Vlo + 150, gear doors will rip off.
-    At Vlo + 200, gears will permanently jam.
-
-    TODO: Allow Vlo and the different speeds to be configurable.
-*/
-
 [HarmonyPatch(typeof(LandingGear), "OnDestroy")]
 public static class LandingGearDestroyPatch
 {
     static void Postfix(LandingGear __instance)
     {
+        if (!NOSDConfig.GearDamage.ENABLED.Value) return;
+
         JamTracker.Remove(__instance);
         GearPositionLockHelper.Remove(__instance);
     }
@@ -39,6 +30,8 @@ public static class LandingGearOverspeed
 
     public static void Postfix(LandingGear __instance)
     {
+        if (!NOSDConfig.GearDamage.ENABLED.Value) return;
+
         Aircraft aircraft = AircraftRef(__instance);
         if (aircraft == null) return;
 
@@ -55,11 +48,14 @@ public static class LandingGearOverspeed
         // Prevent jamming inside wheel wells
         if (FoldAmountRef(__instance) > 0.85f) return;
 
-        if (aircraft.speed > Config.PERM_JAM_SPEED)
+        float PermJamSpeed = NOSDConfig.ConvertCurrentToMs(NOSDConfig.GearDamage.PERM_JAM_SPEED.Value);
+        float TempJamSpeed = NOSDConfig.ConvertCurrentToMs(NOSDConfig.GearDamage.TEMP_JAM_SPEED.Value);
+
+        if (aircraft.speed > PermJamSpeed)
         {
             JamTracker.Jam(__instance, JamState.Permanent);
         }
-        else if (aircraft.speed > Config.TEMP_JAM_SPEED)
+        else if (aircraft.speed > TempJamSpeed)
         {
             JamTracker.Jam(__instance, JamState.Temporary);
         }

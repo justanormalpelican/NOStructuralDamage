@@ -2,8 +2,6 @@
 using HarmonyLib;
 using UnityEngine;
 
-using NOStructuralDamage.GearDamage;
-
 /*
     NOStructuralDamage
     Features:
@@ -20,6 +18,10 @@ public class Plugin : BaseUnityPlugin
     internal static BepInEx.Logging.ManualLogSource Log;
     private void Awake()
     {
+        NOSDConfig.Initialise(Config);
+
+        if (!NOSDConfig.GLOBAL_ENABLED.Value) return;
+
         Log = Logger;
         Log.LogInfo("NOStructural Damage loaded.");
 
