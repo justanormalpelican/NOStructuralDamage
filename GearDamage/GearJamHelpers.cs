@@ -1,111 +1,67 @@
 using BepInEx;
 using HarmonyLib;
 using UnityEngine;
-using System.Reflection;
 using System.Collections.Generic;
-using System;
 
 namespace NOStructuralDamage.GearDamage;
 
-public static class GearInputSubscriptionHelper
-{
-    static readonly AccessTools.FieldRef<LandingGear, Aircraft> AircraftRef = AccessTools.FieldRefAccess<LandingGear, Aircraft>("aircraft");
-    static readonly MethodInfo Landing_OnSetGearMethod = AccessTools.Method(typeof(LandingGear), "LandingGear_OnSetGear");
-    
-    public static void Subscribe(LandingGear gear)
-    {
-        SetSubscribed(gear, true);
-    }
-
-    public static void Unsubscribe(LandingGear gear)
-    {
-        SetSubscribed(gear, false);
-    }
-
-    public static void OnJamStateChanged(LandingGear gear, JamState _)
-    {
-        Aircraft aircraft = AircraftRef(gear);
-        if (aircraft == null) return;
-
-        if (JamTracker.IsJammed(gear))
-        {
-            Unsubscribe(gear);
-        }
-        else
-        {
-            Subscribe(gear);
-
-            // Keep gears moving
-            Landing_OnSetGearMethod.Invoke(gear, [new Aircraft.OnSetGear { gearState = aircraft.gearState }]);
-        }
-    }
-
-    private static void SetSubscribed(LandingGear gear, bool subscribed)
-    {
-        Aircraft aircraft = AircraftRef(gear);
-        if (aircraft == null) return;
-
-        // Change type into Action for compat with subscription
-        var handler = (Action<Aircraft.OnSetGear>)Delegate.CreateDelegate(
-            typeof(Action<Aircraft.OnSetGear>),
-            gear,
-            Landing_OnSetGearMethod
-        );
-
-        // Remove subscription first to prevent subscribing twice
-        aircraft.onSetGear -= handler;
-
-        if (subscribed)
-        {
-            aircraft.onSetGear += handler;
-        }
-    }
-}
+/*
+    you know when you look at your code and think its the most beautiful thing you've concepted but wake up the next morning to a pile of dogshit?
+    that's exactly how im feeling rn...
+*/
 
 /// <summary>
 /// Locks the gears physical gears in game when jammed.
 /// </summary>
 public static class GearPositionLockHelper
 {
-    private static readonly Dictionary<LandingGear, float> LockedAngles = [];
-    static readonly AccessTools.FieldRef<LandingGear, float> FoldAmountRef = AccessTools.FieldRefAccess<LandingGear, float>("foldAmount");
-     static readonly MethodInfo UpdateMovingPartsMethod = AccessTools.Method(typeof(LandingGear), "UpdateMovingParts");
+    private static readonly Dictionary<LandingGear, float> FoldSpeeds = [];
+    static readonly AccessTools.FieldRef<LandingGear, float> FoldSpeedRef = AccessTools.FieldRefAccess<LandingGear, float>("foldSpeed");
+    static readonly AccessTools.FieldRef<LandingGear, AudioSource> FoldSoundRef = AccessTools.FieldRefAccess<LandingGear, AudioSource>("foldSoundSource");
 
-    /// <summary>
-    /// Stores the angle when first jammed and ensures FoldAmount stays at stored angle until unjammed.
-    /// </summary>
-    /// <param name="gear"></param>
-    /// <param name="state"></param>
-    public static void OnJamStateChanged(LandingGear gear, JamState state)
+    public static void OnJamStateChanged(LandingGear gear, JamState _)
     {
         if (gear == null) return;
 
-        if (state != JamState.None)
+        if (JamTracker.IsJammed(gear))
         {
-            // Only store the angle when first jammed
-            if (!LockedAngles.ContainsKey(gear))
+            // Only store foldSpeed when first jammed
+            if (!FoldSpeeds.ContainsKey(gear))
             {
-                LockedAngles[gear] = FoldAmountRef(gear);
+                FoldSpeeds[gear] = FoldSpeedRef(gear);
+                ApplyLock(gear);
             }
         }
         else
         {
-            LockedAngles.Remove(gear);
+            Remove(gear);
         }
     }
 
     public static void Remove(LandingGear gear)
     {
         if (gear == null) return;
-        LockedAngles.Remove(gear);
+        if (!FoldSpeeds.TryGetValue(gear, out float foldSpeed)) return;
+
+        // Return fold speed back to normal
+        FoldSpeedRef(gear) = FoldSpeeds[gear];
+
+        FoldSpeeds.Remove(gear);
     }
 
     public static void ApplyLock(LandingGear gear)
     {
-        if (gear != null && LockedAngles.TryGetValue(gear, out float lockedAngle))
+        if (gear != null && FoldSpeeds.TryGetValue(gear, out float _))
         {
-            FoldAmountRef(gear) = lockedAngle;
-            UpdateMovingPartsMethod.Invoke(gear, null);
+            // Pause animation by halting fold speed
+            FoldSpeedRef(gear) = 0f;
+
+            // Violates separation of concerns even if slightly but rules are meant to be broken
+            AudioSource foldSound = FoldSoundRef(gear);
+            if (foldSound != null && foldSound.isPlaying)
+            {
+                foldSound.Stop();
+            }
         }
     }
 }

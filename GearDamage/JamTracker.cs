@@ -1,7 +1,6 @@
 using BepInEx;
 using HarmonyLib;
 using UnityEngine;
-using System.Reflection;
 using System.Collections.Generic;
 using System;
 
@@ -26,8 +25,8 @@ public static class JamTracker
     {
         if (gear == null) return;
 
-        // Prevent a Permanent from being downgraded into Temporary
-        if (TryGet(gear, out JamState current) && current == JamState.Permanent && state != JamState.Permanent) return;
+        // Prevent a Permanent from being downgraded
+        if (TryGet(gear, out JamState current) && current == JamState.Permanent) return;
         if (current == state) return;
 
         Jammed[gear] = state;
@@ -42,7 +41,7 @@ public static class JamTracker
         // Do not invoke OnJamStateChanged() as this method exists for memory clean-up, not state change
     }
 
-    // Alias for Add(), just for semantics
+    // Alias for Set(), just for semantics
     public static void Jam(LandingGear gear, JamState state)
     {
        Set(gear, state);

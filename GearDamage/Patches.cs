@@ -1,9 +1,6 @@
 using BepInEx;
 using HarmonyLib;
 using UnityEngine;
-using System.Reflection;
-using System.Collections.Generic;
-using System;
 
 namespace NOStructuralDamage.GearDamage;
 
@@ -17,10 +14,6 @@ Assume units in km/h
 
     TODO: Allow Vlo and the different speeds to be configurable.
 */
-
-/// <summary>
-/// Subscribe/unsubscribe the player to gear control methods. 
-/// </summary>
 
 [HarmonyPatch(typeof(LandingGear), "OnDestroy")]
 public static class LandingGearDestroyPatch
@@ -41,7 +34,6 @@ public static class LandingGearOverspeed
 
     static LandingGearOverspeed()
     {
-        JamTracker.OnJamStateChanged += GearInputSubscriptionHelper.OnJamStateChanged;
         JamTracker.OnJamStateChanged += GearPositionLockHelper.OnJamStateChanged;
     }
 
@@ -51,7 +43,6 @@ public static class LandingGearOverspeed
         if (aircraft == null) return;
 
         UpdateJamState(__instance);
-        GearPositionLockHelper.ApplyLock(__instance);
     }
 
     private static void UpdateJamState(LandingGear __instance)
