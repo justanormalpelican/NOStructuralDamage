@@ -65,14 +65,3 @@ public static class LandingGearOverspeed
         }
     }
 }
-
-[HarmonyPatch(typeof(GearIndicator), "Refresh")]
-public static class ModifiedGearUI
-{
-    static readonly AccessTools.FieldRef<GearIndicator, float> SpeedLimitRef = AccessTools.FieldRefAccess<GearIndicator, float>("speedLimit");
-    public static void Prefix(GearIndicator __instance)
-    {
-        if (!NOSDConfig.GearDamage.ENABLED.Value) return;
-        SpeedLimitRef(__instance) = NOSDConfig.ConvertCurrentToMs(NOSDConfig.GearDamage.MAX_GEAR_SPEED.Value);
-    }
-}
