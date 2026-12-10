@@ -4,7 +4,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using System;
 
-namespace NOStructuralDamage.GearDamage;
+namespace NOStructuralDamage.GearDamage.Systems;
 
 public enum JamState
 {
@@ -13,29 +13,51 @@ public enum JamState
     Permanent
 }
 
+// I miss C# 9 records man...
+public class JamRecord(JamState state)
+{
+    public JamState State       = state;
+}
+
 /// <summary>
 /// Tracks the <see cref="JamState" /> of landing gears.
 /// </summary>
 public static class JamTracker
 {
-    private static readonly Dictionary<LandingGear, JamState> Jammed = [];  
-    public static event Action<LandingGear, JamState> OnJamStateChanged;
+    private static readonly Dictionary<LandingGear, JamRecord> Jammed = [];  
+    public static event Action<LandingGear, JamRecord> OnJamStateChanged;
+    public static event Action<LandingGear, JamRecord> OnJam;
 
-    public static void Set(LandingGear gear, JamState state = JamState.None)
+    public static void Set(LandingGear gear, JamState state)
     {
         if (gear == null) return;
 
-        // Prevent a Permanent from being downgraded
-        if (TryGet(gear, out JamState current) && current == JamState.Permanent) return;
-        if (current == state) return;
+        if (!Jammed.ContainsKey(gear))
+        {
+            Jammed.Add(gear, new JamRecord(state));
+        }
+        else
+        {
+            JamRecord current = Jammed[gear];
 
-        Jammed[gear] = state;
-        OnJamStateChanged?.Invoke(gear, state);
+           // Prevent a Permanent from being downgraded
+            if (current.State == JamState.Permanent) return;
+            if (current.State == state) return;
+
+            current.State = state;
+        }
+
+        if (state != JamState.None)
+        {
+            OnJam?.Invoke(gear, Jammed[gear]);
+        }
+        
+        OnJamStateChanged?.Invoke(gear, Jammed[gear]);
     }
 
     public static void Remove(LandingGear gear)
     {
-        if (!TryGet(gear, out JamState _)) return;
+        if (gear is null) return;
         Jammed.Remove(gear);
 
         // Do not invoke OnJamStateChanged() as this method exists for memory clean-up, not state change
@@ -52,14 +74,15 @@ public static class JamTracker
         Set(gear, JamState.None);
     }
 
-    public static bool TryGet(LandingGear gear, out JamState data)
+    public static bool TryGet(LandingGear gear, out JamRecord data)
     {
-        data = JamState.None;
+        data = null;
         return gear != null && Jammed.TryGetValue(gear, out data);
     }
 
     public static bool IsJammed(LandingGear gear)
     {
-        return TryGet(gear, out JamState state) && state != JamState.None;
+        if (gear == null) return false;
+        return TryGet(gear, out JamRecord record) && record.State != JamState.None;
     }
 }

@@ -1,33 +1,38 @@
 using BepInEx;
 using HarmonyLib;
-using UnityEngine;
 
-namespace NOStructuralDamage.GearDamage;
+namespace NOStructuralDamage.GearDamage.Systems;
 
 [HarmonyPatch(typeof(LandingGear), "OnDestroy")]
-public static class LandingGearDestroyPatch
+public static class LandingGearOnDestroy
 {
+    static readonly AccessTools.FieldRef<LandingGear, Aircraft> AircraftRef = AccessTools.FieldRefAccess<LandingGear, Aircraft>("aircraft");
     static void Postfix(LandingGear __instance)
     {
         if (!NOSDConfig.GearDamage.ENABLED.Value) return;
 
         JamTracker.Remove(__instance);
         GearPositionLockHelper.Remove(__instance);
+        AircraftLandingGearLookup.RemoveLandingGear(AircraftRef(__instance), __instance);
     }
 }
 
+[HarmonyPatch(typeof(Aircraft), "OnDestroy")]
+public static class AircraftOnDestroy
+{
+    static void Postfix(Aircraft __instance)
+    {
+        if (!NOSDConfig.GearDamage.ENABLED.Value) return;
+
+        AircraftLandingGearLookup.RemoveAircraft(__instance);
+    }
+}
  
 [HarmonyPatch(typeof(LandingGear), "FixedUpdate")]
 public static class LandingGearOverspeed
 {
     static readonly AccessTools.FieldRef<LandingGear, Aircraft> AircraftRef = AccessTools.FieldRefAccess<LandingGear, Aircraft>("aircraft");
     static readonly AccessTools.FieldRef<LandingGear, float> FoldAmountRef = AccessTools.FieldRefAccess<LandingGear, float>("foldAmount");
-
-    static LandingGearOverspeed()
-    {
-        JamTracker.OnJamStateChanged += GearPositionLockHelper.OnJamStateChanged;
-    }
-
     public static void Postfix(LandingGear __instance)
     {
         if (!NOSDConfig.GearDamage.ENABLED.Value) return;
@@ -35,15 +40,13 @@ public static class LandingGearOverspeed
         Aircraft aircraft = AircraftRef(__instance);
         if (aircraft == null) return;
 
-        UpdateJamState(__instance);
+        UpdateJamState(__instance, aircraft);
+        AssociateWithAircraft(__instance, aircraft);
     }
 
-    private static void UpdateJamState(LandingGear __instance)
+    private static void UpdateJamState(LandingGear __instance, Aircraft aircraft)
     {
-        if (JamTracker.TryGet(__instance, out JamState state) && state == JamState.Permanent) return;
-
-        Aircraft aircraft = AircraftRef(__instance);
-        if (aircraft == null) return;
+        if (JamTracker.TryGet(__instance, out JamRecord record) && record.State == JamState.Permanent) return;
 
         // Prevent jamming inside wheel wells
         if (FoldAmountRef(__instance) > 0.85f) return;
@@ -63,5 +66,31 @@ public static class LandingGearOverspeed
         {
             JamTracker.Unjam(__instance);
         }
+    }
+
+    /// <summary>
+    /// Associates Aircraft instances with LandingGear instances for future lookups
+    /// </summary>
+    /// <param name="__instance"></param>
+    /// <param name="aircraft"></param>
+    private static void AssociateWithAircraft(LandingGear __instance, Aircraft aircraft)
+    {
+        AircraftLandingGearLookup.AddLandingGear(aircraft, __instance);
+    }
+}
+
+[HarmonyPatch(typeof(GearIndicator), "Refresh")]
+public static class ModifiedGearUI
+{
+    public static void Prefix(GearIndicator __instance)
+    {
+        if (!NOSDConfig.GearDamage.ENABLED.Value) return;
+        GearJamUI.UpdateGearWarningThreshold(__instance);
+    }
+
+    public static void Postfix(GearIndicator __instance)
+    {
+        if (!NOSDConfig.GearDamage.ENABLED.Value) return;
+        GearJamUI.UpdateGearJamWarning(__instance);
     }
 }

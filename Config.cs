@@ -1,13 +1,17 @@
 using System;
-using BepInEx;
+using UnityEngine;
 using BepInEx.Configuration;
 using NOStructuralDamage.Utils.Conversion;
-
+using NOStructuralDamage.Audio;
 namespace NOStructuralDamage;
 
 
 public static class NOSDConfig
 {
+    public static readonly SoundFileRecord[] AudioFileRegistry = [
+        new SoundFileRecord("gearJammed.wav", AudioType.WAV)
+    ];
+
     public static ConfigEntry<bool>         GLOBAL_ENABLED      { get; private set; }
     public static ConfigEntry<SpeedUnit>    SPEED_UNITS         { get; private set; }
     public static class GearDamage
@@ -83,7 +87,6 @@ public static class NOSDConfig
     /// <returns></returns>
     public static float ConvertCurrentToMs(float value)
     {  
-        Plugin.Log.LogInfo((float)UnitConversion.Convert((double)value, SPEED_UNITS.Value, SpeedUnit.Ms));
         return (float)UnitConversion.Convert((double)value, SPEED_UNITS.Value, SpeedUnit.Ms);
     }
 

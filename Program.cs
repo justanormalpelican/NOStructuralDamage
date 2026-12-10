@@ -1,6 +1,10 @@
 ﻿using BepInEx;
 using HarmonyLib;
 using UnityEngine;
+using System.IO;
+
+using NOStructuralDamage.Audio;
+using NOStructuralDamage.GearDamage;
 
 /*
     NOStructuralDamage
@@ -16,14 +20,19 @@ namespace NOStructuralDamage;
 public class Plugin : BaseUnityPlugin
 {
     internal static BepInEx.Logging.ManualLogSource Log;
-    private void Awake()
+    internal static string                          BaseDirectory;
+    private async void Awake()
     {
+        Log = Logger;
+        BaseDirectory = Path.GetDirectoryName(Info.Location);
         NOSDConfig.Initialise(Config);
-
         if (!NOSDConfig.GLOBAL_ENABLED.Value) return;
 
-        Log = Logger;
-        Log.LogInfo("NOStructural Damage loaded.");
+        await CustomSounds.Initalise(NOSDConfig.AudioFileRegistry);
+
+        GearDamageModule.Initalise();
+        
+        Log.LogInfo("NOStructuralDamage loaded.");
 
         var harmony = new Harmony("com.justanormaldog.NOStructuralDamage");
         harmony.PatchAll();
