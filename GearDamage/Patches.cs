@@ -1,6 +1,8 @@
 using BepInEx;
 using HarmonyLib;
 
+using NOStructuralDamage.Utils.Unity;
+
 namespace NOStructuralDamage.GearDamage.Systems;
 
 [HarmonyPatch(typeof(LandingGear), "OnDestroy")]
@@ -38,7 +40,7 @@ public static class LandingGearOverspeed
         if (!NOSDConfig.GearDamage.ENABLED.Value) return;
 
         Aircraft aircraft = AircraftRef(__instance);
-        if (aircraft == null) return;
+        if (aircraft.IsAlive()) return;
 
         UpdateJamState(__instance, aircraft);
         AssociateWithAircraft(__instance, aircraft);

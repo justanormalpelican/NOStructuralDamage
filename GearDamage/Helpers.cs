@@ -2,6 +2,8 @@ using BepInEx;
 using HarmonyLib;
 using UnityEngine;
 using System.Collections.Generic;
+
+using NOStructuralDamage.Utils.Unity;
 using NOStructuralDamage.Audio;
 
 namespace NOStructuralDamage.GearDamage.Systems;
@@ -27,7 +29,7 @@ public static class GearPositionLockHelper
 
     public static void OnJamStateChanged(LandingGear gear, JamRecord _)
     {
-        if (gear == null) return;
+        if (!gear.IsAlive()) return;
 
         if (JamTracker.IsJammed(gear))
         {
@@ -46,11 +48,7 @@ public static class GearPositionLockHelper
 
     public static void Remove(LandingGear gear)
     {
-        // Whilst using is null in Unity is generally ill-advised because it skips Unity's equality override
-        // and instead targets the C# wrapper that stays alive until GC cleans it, we use it here to allow late
-        // Remove() calls that occur after the Unity object is destroyed to pass through. Similar for all other 
-        // remove methods.
-        if (gear is null) return;
+        if (!gear.HasReference()) return;
         if (!FoldSpeeds.TryGetValue(gear, out float foldSpeed)) return;
 
         // Return fold speed back to normal
@@ -85,7 +83,7 @@ public static class AircraftLandingGearLookup
 
     public static void AddAircraft(Aircraft aircraft)
     {
-        if (aircraft == null) return;
+        if (!aircraft.IsAlive()) return;
         if (_table.ContainsKey(aircraft)) return;
         
         _table.Add(aircraft, []);
@@ -93,7 +91,7 @@ public static class AircraftLandingGearLookup
 
     public static void AddLandingGear(Aircraft aircraft, LandingGear gear)
     {
-        if (aircraft == null || gear == null) return;
+        if (aircraft.IsAlive() || gear.IsAlive()) return;
 
         if (!_table.TryGetValue(aircraft, out List<LandingGear> gears))
         {
@@ -109,13 +107,13 @@ public static class AircraftLandingGearLookup
 
     public static void RemoveAircraft(Aircraft aircraft)
     {
-        if (aircraft is null) return;
+        if (!aircraft.HasReference()) return;
         _table.Remove(aircraft);
     }
 
     public static void RemoveLandingGear(Aircraft aircraft, LandingGear gear)
     {
-        if (aircraft is null || gear is null) return;
+        if (!aircraft.HasReference() || !gear.HasReference()) return;
 
         if (!_table.TryGetValue(aircraft, out List<LandingGear> gears)) return;
 
@@ -124,7 +122,7 @@ public static class AircraftLandingGearLookup
 
     public static List<LandingGear> GetGears(Aircraft aircraft)
     {
-        if (aircraft == null) return null;
+        if (aircraft.IsAlive()) return null;
         return _table.GetValueOrDefault(aircraft, null);
     }
 }

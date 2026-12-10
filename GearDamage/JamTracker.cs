@@ -4,6 +4,8 @@ using UnityEngine;
 using System.Collections.Generic;
 using System;
 
+using NOStructuralDamage.Utils.Unity;
+
 namespace NOStructuralDamage.GearDamage.Systems;
 
 public enum JamState
@@ -30,7 +32,7 @@ public static class JamTracker
 
     public static void Set(LandingGear gear, JamState state)
     {
-        if (gear == null) return;
+        if (gear.IsAlive()) return;
 
         if (!Jammed.ContainsKey(gear))
         {
@@ -57,7 +59,7 @@ public static class JamTracker
 
     public static void Remove(LandingGear gear)
     {
-        if (gear is null) return;
+        if (!gear.HasReference()) return;
         Jammed.Remove(gear);
 
         // Do not invoke OnJamStateChanged() as this method exists for memory clean-up, not state change
@@ -82,7 +84,7 @@ public static class JamTracker
 
     public static bool IsJammed(LandingGear gear)
     {
-        if (gear == null) return false;
+        if (gear.IsAlive()) return false;
         return TryGet(gear, out JamRecord record) && record.State != JamState.None;
     }
 }
