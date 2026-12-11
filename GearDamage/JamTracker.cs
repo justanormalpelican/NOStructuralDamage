@@ -3,6 +3,7 @@ using HarmonyLib;
 using UnityEngine;
 using System.Collections.Generic;
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 using NOStructuralDamage.Utils.Unity;
 
@@ -15,11 +16,7 @@ public enum JamState
     Permanent
 }
 
-// I miss C# 9 records man...
-public class JamRecord(JamState state)
-{
-    public JamState State       = state;
-}
+public record JamRecord(JamState State);
 
 /// <summary>
 /// Tracks the <see cref="JamState" /> of landing gears.
@@ -32,10 +29,11 @@ public static class JamTracker
 
     public static void Set(LandingGear gear, JamState state)
     {
-        if (gear.IsAlive()) return;
+        if (!gear.IsAlive()) return;
 
         if (!Jammed.ContainsKey(gear))
         {
+            if (state == JamState.None) return;
             Jammed.Add(gear, new JamRecord(state));
         }
         else
@@ -46,7 +44,7 @@ public static class JamTracker
             if (current.State == JamState.Permanent) return;
             if (current.State == state) return;
 
-            current.State = state;
+            Jammed[gear] = current with { State = state };
         }
 
         if (state != JamState.None)
@@ -84,7 +82,7 @@ public static class JamTracker
 
     public static bool IsJammed(LandingGear gear)
     {
-        if (gear.IsAlive()) return false;
+        if (!gear.IsAlive()) return false;
         return TryGet(gear, out JamRecord record) && record.State != JamState.None;
     }
 }

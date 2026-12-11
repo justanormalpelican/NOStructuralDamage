@@ -8,5 +8,6 @@ public static class GearDamageModule
     {
         GearPositionLockHelper.Initalise();
         GearJamAlert.Initalise();
+        GearDoorBreak.Initialise();
     }
 }

@@ -52,7 +52,7 @@ public static class GearPositionLockHelper
         if (!FoldSpeeds.TryGetValue(gear, out float foldSpeed)) return;
 
         // Return fold speed back to normal
-        FoldSpeedRef(gear) = foldSpeed;
+        if (gear.IsAlive()) FoldSpeedRef(gear) = foldSpeed;
 
         FoldSpeeds.Remove(gear);
     }
@@ -91,7 +91,7 @@ public static class AircraftLandingGearLookup
 
     public static void AddLandingGear(Aircraft aircraft, LandingGear gear)
     {
-        if (aircraft.IsAlive() || gear.IsAlive()) return;
+        if (!aircraft.IsAlive() || !gear.IsAlive()) return;
 
         if (!_table.TryGetValue(aircraft, out List<LandingGear> gears))
         {
@@ -122,8 +122,8 @@ public static class AircraftLandingGearLookup
 
     public static List<LandingGear> GetGears(Aircraft aircraft)
     {
-        if (aircraft.IsAlive()) return null;
-        return _table.GetValueOrDefault(aircraft, null);
+        if (!aircraft.IsAlive()) return [];
+        return _table.GetValueOrDefault(aircraft, []);
     }
 }
 
@@ -162,7 +162,7 @@ public static class GearJamAlert
     {
         if (Time.time - _lastJam > COOLDOWN)
         {
-            _lastJam = Time.timeSinceLevelLoad;
+            _lastJam = Time.time;
             SoundManager.PlayInterfaceOneShot(GearJammedAudio);
         }
     }

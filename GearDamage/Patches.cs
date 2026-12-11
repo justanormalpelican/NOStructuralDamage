@@ -1,5 +1,6 @@
 using BepInEx;
 using HarmonyLib;
+using System;
 
 using NOStructuralDamage.Utils.Unity;
 
@@ -15,7 +16,13 @@ public static class LandingGearOnDestroy
 
         JamTracker.Remove(__instance);
         GearPositionLockHelper.Remove(__instance);
-        AircraftLandingGearLookup.RemoveLandingGear(AircraftRef(__instance), __instance);
+
+        Aircraft aircraft = AircraftRef(__instance);
+        if (aircraft != null)
+        {
+            AircraftLandingGearLookup.RemoveLandingGear(aircraft, __instance);
+        }
+        
     }
 }
 
@@ -24,8 +31,6 @@ public static class AircraftOnDestroy
 {
     static void Postfix(Aircraft __instance)
     {
-        if (!NOSDConfig.GearDamage.ENABLED.Value) return;
-
         AircraftLandingGearLookup.RemoveAircraft(__instance);
     }
 }
@@ -33,17 +38,19 @@ public static class AircraftOnDestroy
 [HarmonyPatch(typeof(LandingGear), "FixedUpdate")]
 public static class LandingGearOverspeed
 {
-    static readonly AccessTools.FieldRef<LandingGear, Aircraft> AircraftRef = AccessTools.FieldRefAccess<LandingGear, Aircraft>("aircraft");
-    static readonly AccessTools.FieldRef<LandingGear, float> FoldAmountRef = AccessTools.FieldRefAccess<LandingGear, float>("foldAmount");
+    private static readonly AccessTools.FieldRef<LandingGear, Aircraft> AircraftRef = AccessTools.FieldRefAccess<LandingGear, Aircraft>("aircraft");
+    private static readonly AccessTools.FieldRef<LandingGear, float> FoldAmountRef = AccessTools.FieldRefAccess<LandingGear, float>("foldAmount");
+    public static event Action<LandingGear> OnMaxGearDoorSpeedExceeded;
     public static void Postfix(LandingGear __instance)
     {
         if (!NOSDConfig.GearDamage.ENABLED.Value) return;
 
         Aircraft aircraft = AircraftRef(__instance);
-        if (aircraft.IsAlive()) return;
+        if (!aircraft.IsAlive()) return;
 
         UpdateJamState(__instance, aircraft);
         AssociateWithAircraft(__instance, aircraft);
+        UpdateOnMaxGearDoorSpeedExceeded(__instance, aircraft);
     }
 
     private static void UpdateJamState(LandingGear __instance, Aircraft aircraft)
@@ -69,6 +76,17 @@ public static class LandingGearOverspeed
             JamTracker.Unjam(__instance);
         }
     }
+
+    private static void UpdateOnMaxGearDoorSpeedExceeded(LandingGear gear, Aircraft aircraft)
+    {
+        if (FoldAmountRef(gear) > 0.85f) return;
+        
+        if (aircraft.speed > NOSDConfig.ConvertCurrentToMs(NOSDConfig.GearDamage.GEAR_DOOR_RIP_SPEED.Value))
+        {
+            OnMaxGearDoorSpeedExceeded?.Invoke(gear);
+        }
+    }
+
 
     /// <summary>
     /// Associates Aircraft instances with LandingGear instances for future lookups
