@@ -5,6 +5,8 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>NOStructuralDamage</AssemblyName>
     <LangVersion>latest</LangVersion>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
   </PropertyGroup>
     
   <ItemGroup>

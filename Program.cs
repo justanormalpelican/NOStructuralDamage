@@ -26,16 +26,16 @@ public class Plugin : BaseUnityPlugin
         Log = Logger;
         BaseDirectory = Path.GetDirectoryName(Info.Location);
         NOSDConfig.Initialise(Config);
-        if (!NOSDConfig.GLOBAL_ENABLED.Value) return;
-
-        await CustomSounds.Initalise(NOSDConfig.AudioFileRegistry);
-
-        GearDamageModule.Initalise();
-        
-        Log.LogInfo("NOStructuralDamage loaded.");
+        if (!NOSDConfig.GlobalEnabled.Value) return;
 
         var harmony = new Harmony("com.justanormaldog.NOStructuralDamage");
         harmony.PatchAll();
+        
+        await CustomSounds.Initialise(NOSDConfig.AudioFileRegistry);
+
+        GearDamageModule.Initialise();
+        
+        Log.LogInfo("NOStructuralDamage loaded.");
     }
 }
 

@@ -12,20 +12,16 @@ namespace NOStructuralDamage.Audio;
 Handles the loading of custom sounds.
 */
 
-public class SoundFileRecord(string fileName, AudioType audioType)
-{
-    public string Name = fileName;
-    public AudioType Type = audioType;
-}
+public record SoundFileRecord(string Name, AudioType Type);
 
 public static class CustomSounds
 {
-    private static readonly Regex RemoveFileExtension               = new(@".*(?=\.)");
-    private static readonly Dictionary<string, AudioClip> AudioFiles = [];
+    private static readonly Regex s_removeFileExtension                 = new(@".*(?=\.)");
+    private static readonly Dictionary<string, AudioClip> s_audioFiles  = [];
 
-    public static async Task Initalise(SoundFileRecord[] fileRegistry)
+    public static async Task Initialise(SoundFileRecord[] fileRegistry)
     {
-        AudioFiles.Clear();
+        s_audioFiles.Clear();
 
         List<Task<AudioClip>> allTasks = [];
         foreach (SoundFileRecord file in fileRegistry)
@@ -38,14 +34,14 @@ public static class CustomSounds
         foreach (AudioClip audioClip in audioClips)
         {
             Plugin.Log.LogDebug($"Loaded audio file \"{audioClip.name}\".");
-            AudioFiles.Add(audioClip.name, audioClip);
+            s_audioFiles.Add(audioClip.name, audioClip);
         }
     }
 
     public static AudioClip Get(string name)
     {
         if (name is null) return null;
-        if (!AudioFiles.TryGetValue(name, out AudioClip clip))
+        if (!s_audioFiles.TryGetValue(name, out AudioClip clip))
         {
             Plugin.Log.LogError($"Attempted to fetch AudioClip \"{name}\" but found no loaded files of the exact name.");
             return null;
@@ -82,7 +78,7 @@ public static class CustomSounds
             }
 
             AudioClip audioClip = DownloadHandlerAudioClip.GetContent(request);
-            audioClip.name = RemoveFileExtension.Match(file.Name).Value;
+            audioClip.name = s_removeFileExtension.Match(file.Name).Value;
             return audioClip;
         };
     }

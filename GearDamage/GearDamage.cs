@@ -1,13 +1,11 @@
-using NOStructuralDamage.GearDamage.Systems;
+using NOStructuralDamage.GearDamage.Modules;
 
 namespace NOStructuralDamage.GearDamage;
 
 public static class GearDamageModule
 {
-    public static void Initalise()
+    public static void Initialise()
     {
-        GearPositionLockHelper.Initalise();
-        GearJamAlert.Initalise();
-        GearDoorBreak.Initialise();
+        GearJamAlert.Initialise();
     }
 }
