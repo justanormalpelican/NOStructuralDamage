@@ -33,7 +33,7 @@ public static class CustomSounds
 
         foreach (AudioClip audioClip in audioClips)
         {
-            Plugin.Log.LogDebug($"Loaded audio file \"{audioClip.name}\".");
+            Plugin.Log.LogInfo($"Loaded audio file \"{audioClip.name}\".");
             s_audioFiles.Add(audioClip.name, audioClip);
         }
     }

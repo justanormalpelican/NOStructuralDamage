@@ -1,4 +1,4 @@
-using NOStructuralDamage.GearDamage.Modules;
+using NOStructuralDamage.GearDamage.Systems;
 
 namespace NOStructuralDamage.GearDamage;
 
