@@ -23,12 +23,14 @@ public class GearDoorBreakModule() : IGearDamageModule
     public void Tick()
     {
         if (_doorsBroken) return;
-        if (s_foldAmountRef(_landingGear) > 0.85f) return;
+        if (s_foldAmountRef(_landingGear) > 0.8f) return;
 
         if (_aircraft.speed > NOSDConfig.ConvertCurrentToMs(NOSDConfig.GearDamage.GearDoorRipSpeed.Value))
         {
             List<LandingGear.GearDoor> gearDoors = s_gearDoorsRef(_landingGear);
-            GearDoorHelper.BreakAll(gearDoors);
+            LandingGear[] landingGears = [.. LandingGearLookup.GetGears(_aircraft)];
+            GearDoorHelper.BreakAll(gearDoors, landingGears);
+        
             _doorsBroken = true;
         }
     }

@@ -16,7 +16,6 @@ public class GearPositionLock(LandingGear landingGear)
     private             bool        _locked;
     static readonly AccessTools.FieldRef<LandingGear, float> s_foldSpeedRef = AccessTools.FieldRefAccess<LandingGear, float>("foldSpeed");
     static readonly AccessTools.FieldRef<LandingGear, AudioSource> s_foldSoundRef = AccessTools.FieldRefAccess<LandingGear, AudioSource>("foldSoundSource");
-
     public void ApplyLock()
     {
         if (_locked) return;
@@ -26,6 +25,9 @@ public class GearPositionLock(LandingGear landingGear)
 
         // Pause animation by halting fold speed
         s_foldSpeedRef(_landingGear) = 0f;
+
+        // Enable physics
+        GearPhysicsOverridePatch.Enable(_landingGear);
 
         // Violates separation of concerns even if slightly but rules are meant to be broken
         AudioSource foldSound = s_foldSoundRef(_landingGear);
@@ -45,11 +47,13 @@ public class GearPositionLock(LandingGear landingGear)
         _cachedFoldSpeed ??= 1f;
         s_foldSpeedRef(_landingGear) = (float)_cachedFoldSpeed;
 
+        // Disable physics
+        GearPhysicsOverridePatch.Disable(_landingGear);
+
         _cachedFoldSpeed = null;
 
         _locked = false;
     }
-
 }
 
 public static class GearJamAlert

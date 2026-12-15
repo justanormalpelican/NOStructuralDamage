@@ -32,7 +32,7 @@ public class JamTrackerModule : IGearDamageModule
     public void Tick()
     {
         // Prevent jamming inside wheel wells
-        if (s_foldAmountRef(_landingGear) > 0.85f) return;
+        if (s_foldAmountRef(_landingGear) > 0.8f) return;
         
         float PermJamSpeed = NOSDConfig.ConvertCurrentToMs(NOSDConfig.GearDamage.PermJamSpeed.Value);
         float TempJamSpeed = NOSDConfig.ConvertCurrentToMs(NOSDConfig.GearDamage.TempJamSpeed.Value);

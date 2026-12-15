@@ -22,7 +22,6 @@ public static class GearJamUI
         
         Image gearIcon = s_gearIconRef(instance);
         
-        Plugin.Log.LogDebug("Flashing!");
         // Flash on and off every half a second
         gearIcon.color = ThemeManager.Active.ColorTheme.Alert;
         gearIcon.enabled = Mathf.Floor(Time.timeSinceLevelLoad * 2) % 2 == 0;
