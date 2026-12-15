@@ -4,8 +4,5 @@ namespace NOStructuralDamage.GearDamage;
 
 public static class GearDamageModule
 {
-    public static void Initialise()
-    {
-        GearJamAlert.Initialise();
-    }
+    public static void Initialise() {}
 }

@@ -4,24 +4,27 @@ using NOStructuralDamage.Audio;
 
 namespace NOStructuralDamage.GearDamage.Systems;
 
-public static class GearJamAlert
+public class GearJamAlert
 {
     
-    private static          AudioClip       s_gearJammedAudio;
-    private static          float           s_lastJam       = -s_cooldown;
-    private const           float           s_cooldown      = 10f;
-    public static void Initialise()
+    private static  AudioClip       s_gearJammedAudio;
+    private         float           _lastJam;
+    private         float           _cooldown;
+    public void Initialise(float cooldown)
     {
+        _lastJam = -cooldown;
+        _cooldown = cooldown;
+
         s_gearJammedAudio = CustomSounds.Get("gearJammed");
     }
 
-    public static void Play()
+    public void Play()
     {
         if (s_gearJammedAudio is null) return;
 
-        if (Time.time - s_lastJam > s_cooldown)
+        if (Time.timeSinceLevelLoad - _lastJam > _cooldown)
         {
-            s_lastJam = Time.time;
+            _lastJam = Time.timeSinceLevelLoad;
             SoundManager.PlayInterfaceOneShot(s_gearJammedAudio);
         }
     }

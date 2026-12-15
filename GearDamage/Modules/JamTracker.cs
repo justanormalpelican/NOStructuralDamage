@@ -14,10 +14,11 @@ public enum JamState
 public class JamTrackerModule : IGearDamageModule
 {
     public bool IsJammed => _jamState != JamState.None;
-    private LandingGear _landingGear;
-    private Aircraft    _aircraft;
-    private JamState    _jamState = JamState.None;
-    private GearPositionLock _gearPositionLock;
+    private LandingGear         _landingGear;
+    private Aircraft            _aircraft;
+    private JamState            _jamState = JamState.None;
+    private GearPositionLock    _gearPositionLock;
+    private GearJamAlert        _gearJamAlert = new();
     private static readonly AccessTools.FieldRef<LandingGear, Aircraft> s_aircraftRef    = AccessTools.FieldRefAccess<LandingGear, Aircraft>("aircraft");
     private static readonly AccessTools.FieldRef<LandingGear, float>    s_foldAmountRef  = AccessTools.FieldRefAccess<LandingGear, float>("foldAmount");
 
@@ -27,6 +28,7 @@ public class JamTrackerModule : IGearDamageModule
         _aircraft = aircraft;
 
         _gearPositionLock = new GearPositionLock(_landingGear);
+        _gearJamAlert.Initialise(10f);
     }
 
     public void Tick()
@@ -48,15 +50,6 @@ public class JamTrackerModule : IGearDamageModule
         else
         {
             Unjam();
-        }
-
-        if (IsJammed)
-        {
-            
-        }
-        else
-        {
-            
         }
     }
 
@@ -86,7 +79,7 @@ public class JamTrackerModule : IGearDamageModule
     private void OnJam()
     {
         _gearPositionLock.ApplyLock();
-        GearJamAlert.Play();
+        _gearJamAlert.Play();
     }
 
     private void OnUnjam()
