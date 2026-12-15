@@ -1,5 +1,4 @@
 using HarmonyLib;
-using UnityEngine;
 
 using NOStructuralDamage.Utils.Unity;
 
@@ -13,8 +12,7 @@ public class GearPositionLock(LandingGear landingGear)
     private readonly    LandingGear _landingGear        = landingGear; 
     private             float?      _cachedFoldSpeed;
     private             bool        _locked;
-    static readonly AccessTools.FieldRef<LandingGear, float> s_foldSpeedRef = AccessTools.FieldRefAccess<LandingGear, float>("foldSpeed");
-    static readonly AccessTools.FieldRef<LandingGear, AudioSource> s_foldSoundRef = AccessTools.FieldRefAccess<LandingGear, AudioSource>("foldSoundSource");
+    private static readonly AccessTools.FieldRef<LandingGear, float> s_foldSpeedRef = AccessTools.FieldRefAccess<LandingGear, float>("foldSpeed");
     public void ApplyLock()
     {
         if (_locked) return;
@@ -28,13 +26,6 @@ public class GearPositionLock(LandingGear landingGear)
         // Enable physics
         GearPhysicsOverridePatch.Enable(_landingGear);
 
-        // Violates separation of concerns even if slightly but rules are meant to be broken
-        AudioSource foldSound = s_foldSoundRef(_landingGear);
-        if (foldSound != null && foldSound.isPlaying)
-        {
-            foldSound.Stop();
-        }
-        
         _locked = true;
     }
 
