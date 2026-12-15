@@ -52,11 +52,11 @@ public class JamTrackerModule : IGearDamageModule
 
         if (IsJammed)
         {
-            _gearPositionLock.ApplyLock();
+            
         }
         else
         {
-            _gearPositionLock.RemoveLock();
+            
         }
     }
 
@@ -78,12 +78,19 @@ public class JamTrackerModule : IGearDamageModule
         // Prevent downgrading Permanent jams
         if (_jamState == JamState.Permanent) return;
         if (_jamState == JamState.None && state != JamState.None) OnJam();
+        if (_jamState != JamState.None && state == JamState.None) OnUnjam();
         
         _jamState = state;
     }
 
-    private static void OnJam()
+    private void OnJam()
     {
+        _gearPositionLock.ApplyLock();
         GearJamAlert.Play();
+    }
+
+    private void OnUnjam()
+    {
+        _gearPositionLock.RemoveLock();
     }
 }
